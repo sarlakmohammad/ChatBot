@@ -27,18 +27,23 @@ A Python-based chatbot powered by a Large Language Model (LLM). This project dem
 ## 🏗️ Project Structure
 
 ```text
-chatbot-repo/
-│
-├── app.py              # Main entry point
-├── chatbot/            # Core chatbot logic
-│   ├── __init__.py
-│   ├── llm.py          # LLM integration
-│   ├── prompts.py      # Prompt templates
-│   └── utils.py        # Helper functions
-│
-├── requirements.txt    # Python dependencies
-├── .env.example        # Environment variable template
-└── README.md           # Project documentation
+├── chroma_db
+│   └── chroma.sqlite3        # Data Base file
+├── core
+│   ├── ai.py                 # core & structure of ai
+│   ├── prompt.py             # reed prompts
+│   └── tools
+│       ├── html_to_data.py   # convert html to json
+│       └── vector_db.py      # creat db file & search in db
+├── data
+│   ├── data.json
+│   └── dhaunion.html
+├── prompts
+│   ├── safety.txt
+│   └── system.txt
+├── .env                      # api key and ai model
+├── main.py
+└── README.md
 ```
 
 ---
@@ -79,7 +84,7 @@ MODEL_NAME=your_model_name
 ## ▶️ Running the Chatbot
 
 ```bash
-python app.py
+python main.py
 ```
 
 You can then start chatting with the bot in the terminal (or via your chosen interface).

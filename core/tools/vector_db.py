@@ -1,28 +1,41 @@
-from openai import OpenAI
+import requests
 import chromadb
+import os
+from dotenv import load_dotenv
+
+# load .evv
+load_dotenv()
+
+# vars
+embedding_model = os.getenv("embedding_model")
+embedding_url = "http://localhost:11434/api/embeddings"
 
 class VectorDB:
-    def __init__(self, client:OpenAI, data:list):
-        self.__client = client
+    def __init__(self, data: list):
         self.__data = data
-        chroma = chromadb.PersistentClient(path="./chroma_db")
-        # if exists → load it
+        chroma = chromadb.PersistentClient(path="./data/dnaunion_db")
+
         if "employees" in [c.name for c in chroma.list_collections()]:
             self.collection = chroma.get_collection("employees")
         else:
             self.collection = chroma.create_collection("employees")
             self.build_vector_db()
 
+    def _embed(self, text: str):
+        r = requests.post(
+            embedding_url,
+            json={
+                "model": embedding_model,
+                "prompt": text
+            }
+        )
+        r.raise_for_status()
+        return r.json()["embedding"]
+
     def build_vector_db(self):
-        data = self.__data
-
-        for i, rec in enumerate(data):
+        for i, rec in enumerate(self.__data):
             chunk = "\n".join(f"{k}: {v}" for k, v in rec.items())
-
-            emb = self.__client.embeddings.create(
-                model="text-embedding-3-large",
-                input=chunk
-            ).data[0].embedding
+            emb = self._embed(chunk)
 
             self.collection.add(
                 ids=[f"emp_{i}"],
@@ -31,11 +44,8 @@ class VectorDB:
                 metadatas=[rec]
             )
 
-    def search_employee(self, query, top_k=15):
-        q_emb = self.__client.embeddings.create(
-            model="text-embedding-3-large",
-            input=query
-        ).data[0].embedding
+    def search_employee(self, query, top_k=10):
+        q_emb = self._embed(query)
 
         results = self.collection.query(
             query_embeddings=[q_emb],

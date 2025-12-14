@@ -1,0 +1,19 @@
+1. python modules :
+    _requests
+    _python-dotenv
+    _chromadb
+    _beautifulsoup4
+
+    ```bash
+    pip install requests,python-dotenv,chromadb,beautifulsoup4
+    ```
+
+2.
+    1- install ollama and its requirements:
+    windows: https://ollama.com/download/OllamaSetup.exe
+    mac: https://ollama.com/download/Ollama.dmg
+    linux : curl -fsSL https://ollama.com/install.sh | sh
+
+    2- in powershell:
+        _olamma pull qwen2.5:7b
+        _olamma pull bge-m3

@@ -27,8 +27,6 @@ A Python-based chatbot powered by a Large Language Model (LLM). This project dem
 ## 🏗️ Project Structure
 
 ```text
-├── chroma_db
-│   └── chroma.sqlite3        # Data Base file
 ├── core
 │   ├── ai.py                 # core & structure of ai
 │   ├── prompt.py             # reed prompts
@@ -37,13 +35,16 @@ A Python-based chatbot powered by a Large Language Model (LLM). This project dem
 │       └── vector_db.py      # creat db file & search in db
 ├── data
 │   ├── data.json
-│   └── dhaunion.html
+│   ├── dhaunion.html
+│   └── dnaunion_db
+│       └── chroma.sqlite3    # database file
 ├── prompts
 │   ├── safety.txt
 │   └── system.txt
 ├── .env                      # api key and ai model
 ├── main.py
-└── README.md
+├── README.md
+└── requirements.txt
 ```
 
 ---
@@ -111,8 +112,8 @@ These can be configured in:
 ## 🧪 Example Usage
 
 ```text
-User: Hello!
-Bot: Hi there! How can I help you today?
+User: اطلاعات آقاای موسی تمیزی رو بده
+Bot: شماره داخلی:....
 ```
 
 ---

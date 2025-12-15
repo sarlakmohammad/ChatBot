@@ -52,3 +52,6 @@ class VectorDB:
             n_results=top_k
         )
         return results
+
+    def get_all_employees(self):
+        return self.collection.get()

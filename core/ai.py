@@ -8,7 +8,7 @@ from core.tools.html_to_data import HD
 load_dotenv()
 
 # vars
-ai_model = os.getenv("ai_model", "qwen2.5:7b")
+ai_model = os.getenv("ai_model", "alibo/dorna:8b-instruct-q5")
 chat_url = "http://localhost:11434/api/chat"
 
 class AskAi:

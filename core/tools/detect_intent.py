@@ -1,24 +1,24 @@
 import requests
+from config import DETECT_AI_MODEL
 
 INTENT_PROMPT = """
-    تو فقط باید نوع سؤال را تشخیص بدهی.
-    پاسخ فقط یکی از این دو کلمه باشد:
-    
-    aggregate
-    semantic
-    
-    aggregate:
-    - سوالاتی که نیاز به شمارش، آمار، جمع، میانگین یا کل دیتابیس دارند
-    
-    semantic:
-    - سوالاتی که با جستجو روی چند رکورد قابل پاسخ هستند
-    
-    سؤال:
+        تو فقط باید *نوع* سوال رو تشخیص بدی.
+        جواب تو *فقط* باید یکی از این دو کلمه باشد:
+        aggregate
+        semantic
+        
+        aggregate:
+        سوالاتی که نیاز به شمارش، آمار، جمع، میانگین یا کل دیتابیس دارند (مثل 'تعداد کارکنان چنده؟' یا 'میانگین حقوق کارکنان؟')
+        
+        semantic: 
+        سوالاتی که با جستجو روی چند رکورد قابل پاسخ هستند (مثل 'آدرس ایمیل کامیار(امکان داره چند کامبار وجود داشته باشه)' یا 'شماره تلفن فلانی چیه')
+        
+        Question:
     """
 
 def detect_intent(question: str) -> bool:
     payload = {
-        "model": "qwen2.5:7b",
+        "model": DETECT_AI_MODEL,
         "messages": [
             {"role": "system", "content": INTENT_PROMPT},
             {"role": "user", "content": question}
@@ -35,3 +35,5 @@ def detect_intent(question: str) -> bool:
     if r.json()["message"]["content"].strip().lower() == "aggregate":
         return True
     return False
+
+# print(detect_intent("آدرس ایمیل علی چیه"))

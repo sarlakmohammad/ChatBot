@@ -11,14 +11,14 @@ embedding_model = os.getenv("embedding_model")
 embedding_url = "http://localhost:11434/api/embeddings"
 
 class VectorDB:
-    def __init__(self, data: list):
+    def __init__(self, data: list, path: str, collection_name: str):
         self.__data = data
-        chroma = chromadb.PersistentClient(path="./data/dnaunion_db")
+        chroma = chromadb.PersistentClient(path=path)
 
-        if "employees" in [c.name for c in chroma.list_collections()]:
-            self.collection = chroma.get_collection("employees")
+        if collection_name in [c.name for c in chroma.list_collections()]:
+            self.collection = chroma.get_collection(collection_name)
         else:
-            self.collection = chroma.create_collection("employees")
+            self.collection = chroma.create_collection(collection_name)
             self.build_vector_db()
 
     def _embed(self, text: str):
@@ -44,7 +44,7 @@ class VectorDB:
                 metadatas=[rec]
             )
 
-    def search_employee(self, query, top_k=10):
+    def search_info(self, query, top_k=10):
         q_emb = self._embed(query)
 
         results = self.collection.query(
@@ -53,5 +53,5 @@ class VectorDB:
         )
         return results
 
-    def get_all_employees(self):
+    def get_all_info(self):
         return self.collection.get()

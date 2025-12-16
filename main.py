@@ -1,7 +1,4 @@
 # import requirements
-# from dotenv import load_dotenv
-# from openai import OpenAI
-# import os
 
 # import my files
 from core.prompt import load_prompt

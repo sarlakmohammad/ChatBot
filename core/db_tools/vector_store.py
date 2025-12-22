@@ -58,7 +58,6 @@ class VectorDB:
     ):
         q_emb = self._embed(query)
 
-        # اگر collection مشخص نشده → همه
         if not collections:
             collections = [c.name for c in self.client.list_collections()]
 

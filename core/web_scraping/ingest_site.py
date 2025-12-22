@@ -6,11 +6,11 @@ from classifier import classify_page
 from chunker import chunk
 from bs4 import BeautifulSoup
 # from core.cache.page_state import PageState
-from core.db_tools.vector_db import VectorDB
+from core.db_tools.vector_store import VectorDB
 from core.db_tools.sql_store import SQLStore
 from config import VDB_PATH,DB_PATH,BASE_URL
 
-# page_state = PageState() / old version
+# page_state = PageState() //old version
 
 def make_page_id(url: str) -> str:
     return hashlib.md5(url.encode()).hexdigest()
@@ -51,13 +51,21 @@ def ingest_site():
             print(f"[SKIP] unchanged page: {url}")
             continue
 
-        # ---------- Chunking ----------
-        chunks = chunk(text)
+        # ---------- Chunk-level ----------
+        docs, metas, ids = [], [], []
 
-        ids, docs, metas = [], [], []
-
-        for idx, ch in enumerate(chunks):
+        for idx, ch in enumerate(chunk(text)):
             cid = make_chunk_id(url, ch)
+
+            changed = sql.chunk_changed(
+                chunk_id=cid,
+                page_id=page_id,
+                chunk_text=ch,
+                collection=collection
+            )
+
+            if not changed:
+                continue
 
             docs.append(ch)
             ids.append(cid)
@@ -69,7 +77,7 @@ def ingest_site():
                 "collection": collection
             })
 
-        # ---------- Vector (chunk-level) ----------
+        # ---------- Vector ----------
         if docs:
             vdb.upsert(
                 collection_name=collection,
@@ -79,3 +87,4 @@ def ingest_site():
             )
 
         print(f"[OK] {url} → collection: {collection}")
+        print(f"[OK] {url} → new chunks: {len(docs)}")

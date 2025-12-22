@@ -1,6 +1,8 @@
 # sql_store.py
+import hashlib
 import sqlite3
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from threading import Lock
 from config import DB_PATH
 from core.cache.sql_cache import SQLCache
@@ -25,7 +27,19 @@ class SQLStore:
                     updated_at TEXT
                 )
             """)
+
+           self.__conn.execute("""
+                       CREATE TABLE IF NOT EXISTS chunks (
+                           id TEXT PRIMARY KEY,
+                           page_id TEXT,
+                           hash TEXT,
+                           collection TEXT
+                       )
+                   """)
            self.__conn.commit()
+
+    def _hash(self, text: str) -> str:
+        return hashlib.sha1(text.encode("utf-8")).hexdigest()
 
     def exists(self, page_id: str) -> bool:
         cur =self.__conn.execute(
@@ -62,9 +76,39 @@ class SQLStore:
                 title,
                 content,
                 collection,
-                datetime.utcnow().isoformat()
+                datetime.now(ZoneInfo("Asia/Tehran")).isoformat()
             ))
            self.__conn.commit()
 
         self.cache.update(page_id, content)
+        return True
+
+    def chunk_changed(
+            self,
+            chunk_id: str,
+            page_id: str,
+            chunk_text: str,
+            collection: str
+    ) -> bool:
+        h = self._hash(chunk_text)
+
+        cur = self.conn.execute(
+            "SELECT hash FROM chunks WHERE id=?",
+            (chunk_id,)
+        )
+        row = cur.fetchone()
+
+        if row and row[0] == h:
+            return False
+
+        with self.lock:
+            self.conn.execute("""
+                INSERT INTO chunks (id, page_id, hash, collection)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    hash=excluded.hash,
+                    collection=excluded.collection
+            """, (chunk_id, page_id, h, collection))
+            self.conn.commit()
+
         return True

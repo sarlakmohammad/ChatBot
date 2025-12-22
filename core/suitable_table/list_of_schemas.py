@@ -4,12 +4,12 @@ from config import DB_PATH
 
 # _schema_cache: dict[str, list[str]] = None
 
-def get_schemas():
+def get_schemas(path: str):
     # global _schema_cache
     # if _schema_cache is not None:
     #     return _schema_cache
 
-    with sqlite3.connect(DB_PATH) as conn:
+    with sqlite3.connect(path) as conn:
         tables_query = "SELECT name FROM sqlite_master WHERE type='table';"
         tables = pd.read_sql_query(tables_query, conn)['name'].tolist()
 
@@ -23,4 +23,4 @@ def get_schemas():
     return table_columns
 
 
-print(get_schemas())
+print(get_schemas(DB_PATH))

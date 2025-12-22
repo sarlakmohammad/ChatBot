@@ -3,7 +3,7 @@ import sqlite3
 import hashlib
 
 class PageState:
-    def __init__(self, path="data/page_state.db"):
+    def __init__(self, path="cache/page_state.db"):
         self.conn = sqlite3.connect(path)
         self.conn.execute("""
             CREATE TABLE IF NOT EXISTS pages (

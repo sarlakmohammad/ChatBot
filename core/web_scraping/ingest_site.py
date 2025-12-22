@@ -1,49 +1,81 @@
 # web_scraping/ingest_site.py
+import hashlib
 from crawler import crawl
 from extractor import html_to_text
 from classifier import classify_page
 from chunker import chunk
-from hashlib import sha1
 from bs4 import BeautifulSoup
-from core.cache.page_state import PageState
+# from core.cache.page_state import PageState
 from core.db_tools.vector_db import VectorDB
-from config import VDB_PATH, BASE_URL
+from core.db_tools.sql_store import SQLStore
+from config import VDB_PATH,DB_PATH,BASE_URL
 
-page_state = PageState()
+# page_state = PageState() / old version
+
+def make_page_id(url: str) -> str:
+    return hashlib.md5(url.encode()).hexdigest()
+
+def make_chunk_id(url: str, chunk_text: str) -> str:
+    return hashlib.sha1((url + chunk_text).encode()).hexdigest()
 
 def ingest_site():
+    sql = SQLStore(path=DB_PATH)
+    vdb = VectorDB(path=VDB_PATH)
+
     for url, html in crawl(BASE_URL):
         text = html_to_text(html)
         if not text:
             continue
 
-        if not page_state.is_changed(url, text):
+        # if not page_state.is_changed(url, text):
+        #     print(f"[SKIP] unchanged page: {url}")
+        #     continue
+
+        soup = BeautifulSoup(html, "html.parser")
+        title = soup.title.string.strip() if soup.title else ""
+
+        collection = classify_page(url, title, text)
+
+        page_id = make_page_id(url)
+
+        # ---------- SQL (page-level, cached internally) ----------
+        page_updated = sql.upsert_page(
+            page_id=page_id,
+            url=url,
+            title=title,
+            content=text,
+            collection=collection
+        )
+
+        if not page_updated:
             print(f"[SKIP] unchanged page: {url}")
             continue
 
-        soup = BeautifulSoup(html, "html.parser")
-        title = soup.title.string if soup.title else ""
-
-        collection_name = classify_page(url, title, text)
-        vdb = VectorDB(
-            path=VDB_PATH,
-            collection_name=collection_name
-        )
-
+        # ---------- Chunking ----------
         chunks = chunk(text)
 
-        ids, docs, embeds, metas = [], [], [], []
+        ids, docs, metas = [], [], []
 
-        for i, ch in enumerate(chunks):
-            cid = sha1((url + ch).encode()).hexdigest()
-            ids.append(cid)
+        for idx, ch in enumerate(chunks):
+            cid = make_chunk_id(url, ch)
+
             docs.append(ch)
+            ids.append(cid)
             metas.append({
                 "url": url,
                 "title": title,
-                "chunk": i
+                "chunk_index": idx,
+                "page_id": page_id,
+                "collection": collection
             })
 
-        vdb.upsert(docs,metas,ids)
+        # ---------- Vector (chunk-level) ----------
+        if docs:
+            vdb.upsert(
+                collection_name=collection,
+                documents=docs,
+                metadatas=metas,
+                ids=ids
+            )
 
-        print(f"[OK] {url} → collection: {collection_name}")
+        print(f"[OK] {url} → collection: {collection}")

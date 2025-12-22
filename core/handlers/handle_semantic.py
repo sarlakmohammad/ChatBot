@@ -2,9 +2,8 @@ import requests
 from config import SEMANTIC_AI_MODEL, CHAT_URL
 from core.db_tools.vector_db import VectorDB
 
-def semantic(user_message, prompt):
-    db = VectorDB()
-    results = db.search(user_message)
+def semantic(user_message, vector_db : VectorDB ,prompt):
+    results = vector_db.search(user_message)
 
     docs = results["documents"][0]
 

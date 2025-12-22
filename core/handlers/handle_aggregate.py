@@ -1,13 +1,12 @@
 import requests
 from config import AGGREGATE_AI_MODEL, CHAT_URL
-from core.db_tools.sql_db import SqlDB
+from core.db_tools.sql_search import SqlSearch
 
-def aggregate(user_message, prompt):
-    db = SqlDB()
-    sql_query = db.generate_sql_query(user_message, prompt)
+def aggregate(user_message, sql_db : SqlSearch ,prompt):
+    sql_query = sql_db.generate_sql_query(user_message, prompt)
 
     try:
-        result_str = db.execute_aggregate(sql_query)
+        result_str = sql_db.execute_aggregate(sql_query)
 
         response_prompt = f"""
             نتیجه aggregation: {result_str}

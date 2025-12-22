@@ -4,17 +4,15 @@ import requests
 from core.suitable_table.list_of_schemas import get_schemas
 from config import DB_AI_MODEL, CHAT_URL, DB_PATH
 
-class SqlDB:
-    def setup_db(self, data_dict: dict[str, list[dict] | pd.DataFrame], table_names: list[str]) -> None:
-        with sqlite3.connect(DB_PATH) as conn:
-            for table_name in table_names:
-                data = data_dict.get(table_name)
-                if data:
-                    df = pd.DataFrame(data) if not isinstance(data, pd.DataFrame) else data
-                    df.to_sql(table_name, conn, if_exists='replace', index=False)
+class SqlSearch:
+    def __init__(
+            self,
+            path: str = DB_PATH
+    ):
+        self._path = path
 
     def generate_sql_query(self, user_message: str, prompt: str) -> str:
-        schemas = get_schemas()
+        schemas = get_schemas(self._path)
         table_names = list(schemas.keys())
 
         schema_parts = []

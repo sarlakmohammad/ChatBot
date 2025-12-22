@@ -3,9 +3,10 @@ import sqlite3
 import hashlib
 import json
 from threading import Lock
+from config import EMBEDDING_CACHE
 
 class EmbeddingCache:
-    def __init__(self, path="data/embed_cache.db"):
+    def __init__(self, path=EMBEDDING_CACHE):
         self.lock = Lock()
         self.conn = sqlite3.connect(path, check_same_thread=False)
         self.conn.execute("""

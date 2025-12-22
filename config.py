@@ -15,3 +15,5 @@ CHAT_URL = "http://localhost:11434/api/chat"
 EMBEDDING_URL = "http://localhost:11434/api/embeddings"
 DB_PATH = os.getenv("db_path")
 VDB_PATH = os.getenv("vdb_path")
+SQL_CACHE = "cache/sql_cache.db"
+EMBEDDING_CACHE = "cache/embed_cache.db"

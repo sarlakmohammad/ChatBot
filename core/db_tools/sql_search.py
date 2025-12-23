@@ -1,23 +1,23 @@
-import pandas as pd
-import sqlite3
 import requests
 from core.router.table_router import TableRouter
 from core.router.list_of_schemas import get_schemas
+from core.safe_sql.safe_excuter import SafeSQLExecutor
 from config import DB_AI_MODEL, CHAT_URL, DB_PATH
 
 class SqlSearch:
     def __init__(self):
         self.router = TableRouter()
         self.schemas = get_schemas(DB_PATH)
+        self.tables = []
 
     def generate_sql_query(self, user_message: str, prompt: str) -> str:
-        tables = self.router.route(user_message)
+        self.tables = self.router.route(user_message)
 
-        if not tables:
+        if not self.tables:
             raise ValueError("هیچ جدول مرتبطی پیدا نشد")
 
         schema_parts = []
-        for t in tables:
+        for t in self.tables:
             cols = self.schemas[t]
             schema_parts.append(
                 f"Table: {t}\nColumns:\n" +
@@ -30,16 +30,19 @@ class SqlSearch:
         تو یک متخصص SQL هستی.
 
         فقط از جدول‌های زیر استفاده کن:
-        {', '.join(tables)}
+        {', '.join(self.tables)}
 
         Schema:
         {schema}
 
         سؤال:
         {user_message}
-
-        فقط یک query SELECT aggregation معتبر برگردان.
-        بدون توضیح.
+        
+        نکاتی که *باید* رعایت بشن:
+        - مجاز  SELECT,JOIN
+        - ممنوع subquery
+        - فقط روی یک یا چند جدول
+        -خروجی فقط یک sql query بدون توضیح
         """
 
         payload = {
@@ -55,7 +58,6 @@ class SqlSearch:
         r.raise_for_status()
         return r.json()["message"]["content"].strip()
 
-    def execute_aggregate(self, sql_query):
-        with sqlite3.connect(DB_PATH) as conn:
-            df = pd.read_sql_query(sql_query, conn)
-            return df.to_json(orient="records")
+    def execute_aggregate(self, sql_query: str):
+        executor = SafeSQLExecutor(DB_PATH)
+        return executor.execute(sql_query, self.tables)

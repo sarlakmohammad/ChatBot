@@ -11,12 +11,12 @@ INTENT_PROMPT = """
         سوالاتی که نیاز به شمارش، آمار، جمع، میانگین یا کل دیتابیس دارند (مثل 'تعداد کارکنان چنده؟' یا 'میانگین حقوق کارکنان؟')
         
         semantic: 
-        سوالاتی که با جستجو روی چند رکورد قابل پاسخ هستند (مثل 'آدرس ایمیل کامیار(امکان داره چند کامبار وجود داشته باشه)' یا 'شماره تلفن فلانی چیه')
+        سوالاتی که با جستجو روی چند رکورد قابل پاسخ هستند (مثل 'آدرس ایمیل کامیار(امکان داره چند کامبار وجود داشته باشه)' یا 'شماره تلفن شخص چیه')
         
         Question:
     """
 
-def detect_intent(question: str) -> bool:
+def detect_intent(question: str) -> str:
     payload = {
         "model": DETECT_AI_MODEL,
         "messages": [
@@ -31,9 +31,10 @@ def detect_intent(question: str) -> bool:
 
     r = requests.post("http://localhost:11434/api/chat", json=payload)
     r.raise_for_status()
+    intent = r.json()["message"]["content"].strip().lower()
 
-    if r.json()["message"]["content"].strip().lower() == "aggregate":
-        return True
-    return False
+    if intent not in ("aggregate", "semantic"):
+        return "semantic"  # fallback safe
+    return intent
 
 # print(detect_intent("آدرس ایمیل علی چیه"))

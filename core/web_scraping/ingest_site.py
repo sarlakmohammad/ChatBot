@@ -1,16 +1,13 @@
-# web_scraping/ingest_site.py
 import hashlib
 from crawler import crawl
 from extractor import html_to_text
 from classifier import classify_page
 from chunker import chunk
+# from ingest_state import ingest_needed //timing ingest
 from bs4 import BeautifulSoup
-# from core.cache.page_state import PageState
 from core.db_tools.vector_db import VectorDB
 from core.db_tools.sql_store import SQLStore
 from config import VDB_PATH,DB_PATH,BASE_URL
-
-# page_state = PageState() //old version
 
 def make_page_id(url: str) -> str:
     return hashlib.md5(url.encode()).hexdigest()
@@ -18,7 +15,15 @@ def make_page_id(url: str) -> str:
 def make_chunk_id(url: str, chunk_text: str) -> str:
     return hashlib.sha1((url + chunk_text).encode()).hexdigest()
 
-def ingest_site():
+def ingest_site(enabled: bool = True):
+
+    # if not force and not ingest_needed(DB_PATH): //timing ingest
+    #     print("[INGEST] skipped (recently ingested)")
+    #     return
+
+    if not enabled:
+        return
+
     sql = SQLStore(path=DB_PATH)
     vdb = VectorDB(path=VDB_PATH)
 
@@ -26,10 +31,6 @@ def ingest_site():
         text = html_to_text(html)
         if not text:
             continue
-
-        # if not page_state.is_changed(url, text):
-        #     print(f"[SKIP] unchanged page: {url}")
-        #     continue
 
         soup = BeautifulSoup(html, "html.parser")
         title = soup.title.string.strip() if soup.title else ""

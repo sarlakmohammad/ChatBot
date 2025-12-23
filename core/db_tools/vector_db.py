@@ -18,7 +18,7 @@ class VectorDB:
 
         r = requests.post(
             EMBEDDING_URL,
-            json={"model": self._embedding_model, "prompt": text},
+            json={"model": self.embedding_model, "prompt": text},
             timeout=30
         )
         r.raise_for_status()
@@ -58,8 +58,8 @@ class VectorDB:
     ):
         q_emb = self._embed(query)
 
-        if not collections:
-            collections = [c.name for c in self.client.list_collections()]
+        # if not collections: //no auto all anymore
+        #     collections = [c.name for c in self.client.list_collections()]
 
         all_results = []
 

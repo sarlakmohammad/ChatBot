@@ -1,15 +1,24 @@
 import requests
 from config import SEMANTIC_AI_MODEL, CHAT_URL
 from core.db_tools.vector_db import VectorDB
+from core.router.collection_router import CollectionRouter
 
-def semantic(user_message, vector_db : VectorDB ,prompt):
-    results = vector_db.search(user_message)
+def semantic(user_message, prompt):
+    router = CollectionRouter()
+    vector_db = VectorDB()
+    collections = router.route(user_message)
 
-    docs = results["documents"][0]
+    results = vector_db.search(
+        query=user_message,
+        collections=collections
+    )
 
     context = ""
-    for i, doc in enumerate(docs):
-        context += f"--- رکورد {i + 1} ---\n{doc}\n\n"
+    for i, r in enumerate(results):
+        context += f"""
+        ---رکورد {i + 1} ({r['collection']}) ---
+        {r['document']}
+        """
 
     data_prompt = f"""
         این اطلاعات از دیتابیس کارکنان استخراج شده‌اند:

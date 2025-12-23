@@ -4,7 +4,7 @@ from config import DB_PATH
 
 # _schema_cache: dict[str, list[str]] = None
 
-def get_schemas(path: str):
+def get_schemas(path: str = DB_PATH):
     # global _schema_cache
     # if _schema_cache is not None:
     #     return _schema_cache
@@ -23,4 +23,4 @@ def get_schemas(path: str):
     return table_columns
 
 
-print(get_schemas(DB_PATH))
+# print(get_schemas(DB_PATH))

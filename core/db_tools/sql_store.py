@@ -112,3 +112,17 @@ class SQLStore:
             self.conn.commit()
 
         return True
+
+    def get_collection_summary(self, collection: str, limit: int = 5) -> str:
+        cur = self.conn.execute("""
+            SELECT title, content
+            FROM pages
+            WHERE collection=?
+            LIMIT ?
+        """, (collection, limit))
+
+        parts = []
+        for title, content in cur.fetchall():
+            parts.append(f"{title}\n{content[:500]}")
+
+        return "\n".join(parts)

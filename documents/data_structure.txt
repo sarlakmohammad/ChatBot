@@ -1,0 +1,7 @@
+SQL:
+- page-level
+- exact / metadata / filters
+
+Vector:
+- chunk-level
+- semantic

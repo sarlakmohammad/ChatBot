@@ -6,7 +6,7 @@ from classifier import classify_page
 from chunker import chunk
 from bs4 import BeautifulSoup
 # from core.cache.page_state import PageState
-from core.db_tools.vector_store import VectorDB
+from core.db_tools.vector_db import VectorDB
 from core.db_tools.sql_store import SQLStore
 from config import VDB_PATH,DB_PATH,BASE_URL
 

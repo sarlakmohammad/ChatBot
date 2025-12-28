@@ -19,3 +19,21 @@ def classify_page(url: str, title: str, text: str) -> str:
         return "policies"
 
     return "general"
+
+
+def classify_page_manual(url: str) -> str:
+    u = url.lower()
+
+    if any(k in u for k in ["help", "remote-office", "self-service-portal"]):
+        return "guide_and_help"
+
+    if any(k in u for k in ["learn"]):
+        return "practical_training"
+
+    if any(k in u for k in ["sla"]):
+        return "IT_service_scheduling"
+
+    if any(k in u for k in ["it-structure"]):
+        return "IT_team_structure"
+
+    return "general"

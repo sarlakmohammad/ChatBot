@@ -1,48 +1,87 @@
-from bs4 import BeautifulSoup
 import re
+from bs4 import BeautifulSoup
 
 def extract_structured_text(html: str) -> dict:
     soup = BeautifulSoup(html, "html.parser")
 
-    # deleting unrelated tags
-    for tag in soup(["script", "style", "nav", "footer", "header", "aside", "form"]):
-        tag.decompose()
+    # Remove non-relevant elements
+    selectors_to_remove = [
+        "script", "style", "nav", "footer", "header", "aside", "form",
+        ".elementor-location-popup",  # Remove popups
+        "[class*='menu']", "[class*='account']", "[class*='login']", "[class*='wd-nav']",
+        "[class*='elementor-nav-menu']",
+        "[id*='menu']", "[id*='login']", "[class*='wd-dropdown']", "[class*='booknetic']"
+    ]
+    for selector in selectors_to_remove:
+        for tag in soup.select(selector):
+            tag.decompose()
 
-    body = soup.body
-    if not body:
-        return {"full_text": "", "sections": []}
+    # Get main content (article if present, else body)
+    main_content = soup.find('article', id=lambda x: x and 'post-' in x)
+    if not main_content:
+        main_content = soup.body  # Fallback to body
 
     sections = []
-    current_section = {"type": "unknown", "text": ""}
+    current_header = None
+    seen_texts = set()
 
-    # structured extracting
-    for element in body.recursiveChildGenerator():
-        if not isinstance(element, str):  # only tags
-            if element.name in ["h1", "h2", "h3", "h4", "h5", "h6"]:
-                if current_section["text"]:
-                    sections.append(current_section)
-                current_section = {"type": "header", "text": element.get_text(strip=True)}
-            elif element.name == "p":
-                if current_section["text"]:
-                    sections.append(current_section)
-                current_section = {"type": "paragraph", "text": element.get_text(strip=True)}
+    # Loop over elements recursively
+    for element in main_content.find_all(True, recursive=True):
+        text = element.get_text(strip=True)
+        if not text or len(text) < 10:
+            continue
+        if text in seen_texts:
+            continue
+
+        # Detect headers (h-tags or accordion/title classes)
+        if element.name in ["h1", "h2", "h3", "h4", "h5", "h6"] or \
+                (element.get('class') and any(
+                    cls in ['e-n-accordion-item-title-text', 'title'] for cls in element.get('class', []))):
+            if current_header and current_header["content"]:
+                sections.append(current_header)
+            current_header = {"type": "header", "text": text, "content": []}
+        elif current_header is not None:
+            if element.name == "table":
+                rows = element.find_all("tr")
+                if rows:
+                    header_row = " | ".join([cell.get_text(strip=True) for cell in rows[0].find_all(["td", "th"])])
+                    current_header["content"].append({"type": "table_header", "text": header_row})
+                    for row in rows[1:]:
+                        row_text = " | ".join([cell.get_text(strip=True) for cell in row.find_all(["td", "th"])])
+                        if row_text and row_text not in seen_texts:
+                            seen_texts.add(row_text)
+                            current_header["content"].append({"type": "table_row", "text": row_text})
+            elif element.name in ["p", "div"]:
+                # Skip if contains table to avoid duplicates
+                if element.find("table"):
+                    continue
+                if text not in seen_texts:
+                    seen_texts.add(text)
+                    current_header["content"].append({"type": element.name, "text": text})
             elif element.name == "li":
-                current_section["text"] += "\n- " + element.get_text(strip=True)
-            elif element.name == "tr": # for tables
-                row_text = " | ".join([cell.get_text(strip=True) for cell in element.find_all(["td", "th"])])
-                current_section["text"] += "\n" + row_text
-            elif element.name == "div" and element.get_text(strip=True):  # general text
-                current_section["text"] += "\n" + element.get_text(strip=True)
+                if text not in seen_texts:
+                    seen_texts.add(text)
+                    current_header["content"].append({"type": "li", "text": text})
 
-    if current_section["text"]:
-        sections.append(current_section)
+    if current_header and current_header["content"]:
+        sections.append(current_header)
 
-    # cleaning and normalizing
+    # Cleanup text (normalize Persian chars, no bidi for logical storage)
+    def clean_text(row_txt):
+        clean_txt = row_txt.replace("ي", "ی").replace("ك", "ک")
+        return re.sub(r"\s+", " ", clean_txt).strip()
+
     for sec in sections:
-        sec["text"] = sec["text"].replace("ي", "ی").replace("ك", "ک")
-        sec["text"] = re.sub(r"\s+", " ", sec["text"]).strip()
+        sec["text"] = clean_text(sec["text"])
+        for cont in sec["content"]:
+            cont["text"] = clean_text(cont["text"])
 
-    full_text = " ".join([sec["text"] for sec in sections if sec["text"]])
+    full_text_parts = [sec["text"] for sec in sections] + [cont["text"] for sec in sections for cont in sec["content"]]
+    full_text = "\n\n".join(full_text_parts)
 
-    return {"full_text": full_text,
-            "chunks": [sec for sec in sections if sec["text"]]}  # meaningful chunks
+    flat_sections = []
+    for sec in sections:
+        flat_sections.append({"type": sec["type"], "text": sec["text"]})
+        flat_sections.extend(sec["content"])
+
+    return {"full_text": full_text, "sections": flat_sections}

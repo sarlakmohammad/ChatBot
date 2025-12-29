@@ -67,9 +67,23 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 
 ### 3️⃣ Install Dependencies
 
-```bash
-pip install -r requirements.txt
-```
+1. python modules :
+    ```bash
+    pip install -r requirements.txt
+    ```
+
+2.  install ollama and its requirements:
+    * windows: https://ollama.com/download/OllamaSetup.exe
+    * mac: https://ollama.com/download/Ollama.dmg
+    * linux : curl -fsSL https://ollama.com/install.sh | sh
+
+    in powershell:
+    ```bash
+    olamma pull qwen2.5:7b
+    ```
+    ```bash
+    olamma pull bge-m3
+    ```
 
 ### 4️⃣ Set Environment Variables
 

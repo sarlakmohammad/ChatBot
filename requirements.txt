@@ -4,3 +4,4 @@ requests
 beautifulsoup4
 python-dotenv
 langchain-text-splitters
+python-bidi

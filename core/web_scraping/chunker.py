@@ -1,9 +1,28 @@
-# web_scraping/chunker.py
-def chunk(text: str, size=1200, overlap=200):
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+def create_chunks(sections: list, chunk_size=800, chunk_overlap=150) -> list:
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        separators=["\n\n", "\n", ". ", " ", ""],
+        length_function=len
+    )
+
     chunks = []
-    start = 0
-    while start < len(text):
-        end = start + size
-        chunks.append(text[start:end])
-        start = end - overlap
+    for sec in sections:
+        # if small -> direct chunking
+        if len(sec["text"]) <= chunk_size:
+            chunks.append({
+                "text": sec["text"],
+                "metadata": {"type": sec["type"], "original_length": len(sec["text"])}
+            })
+        else:
+            # meaningful split
+            sub_chunks = text_splitter.split_text(sec["text"])
+            for sub in sub_chunks:
+                chunks.append({
+                    "text": sub,
+                    "metadata": {"type": sec["type"], "original_length": len(sub)}
+                })
+
     return chunks

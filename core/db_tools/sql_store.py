@@ -92,7 +92,7 @@ class SQLStore:
     ) -> bool:
         h = self._hash(chunk_text)
 
-        cur = self.conn.execute(
+        cur = self.__conn.execute(
             "SELECT hash FROM chunks WHERE id=?",
             (chunk_id,)
         )
@@ -102,7 +102,7 @@ class SQLStore:
             return False
 
         with self.lock:
-            self.conn.execute("""
+            self.__conn.execute("""
                 INSERT INTO chunks (id, page_id, hash, collection)
                 VALUES (?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
@@ -114,7 +114,7 @@ class SQLStore:
         return True
 
     def get_collection_summary(self, collection: str, limit: int = 5) -> str:
-        cur = self.conn.execute("""
+        cur = self.__conn.execute("""
             SELECT title, content
             FROM pages
             WHERE collection=?

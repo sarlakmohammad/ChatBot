@@ -7,7 +7,7 @@ from core.safe_sql.sql_result import SQLResult
 
 class SafeSQLExecutor:
     def __init__(self, db_path: str):
-        self.db_path = db_path
+        self._db_path = db_path
 
     def execute(self, sql: str, allowed_tables: list[str]) -> SQLResult:
         ok, err = sanitize_sql(sql)
@@ -19,7 +19,7 @@ class SafeSQLExecutor:
             return SQLResult(False, error=err, stage="table_check")
 
         try:
-            with sqlite3.connect(self.db_path) as conn:
+            with sqlite3.connect(self._db_path) as conn:
                 df = pd.read_sql_query(sql, conn)
                 return SQLResult(True, data=df.to_json(orient="records"))
         except Exception as e:

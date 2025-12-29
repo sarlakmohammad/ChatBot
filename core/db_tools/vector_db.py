@@ -18,7 +18,7 @@ class VectorDB:
 
         r = requests.post(
             EMBEDDING_URL,
-            json={"model": self.embedding_model, "prompt": text},
+            json={"model": self._embedding_model, "prompt": text},
             timeout=30
         )
         r.raise_for_status()

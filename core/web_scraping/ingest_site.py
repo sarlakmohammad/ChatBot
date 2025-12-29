@@ -1,9 +1,9 @@
 import hashlib
 from crawler import manual_crawl
 from employee_html import HD
-from extractor import html_to_text
+from extractor import extract_structured_text
 from classifier import classify_page_manual
-from chunker import chunk
+from chunker import create_chunks
 # from ingest_state import ingest_needed //timing ingest
 from bs4 import BeautifulSoup
 from core.db_tools.vector_db import VectorDB
@@ -30,7 +30,7 @@ def ingest_employee_site(enabled: bool = True):
     title = employee.title
     page_id = make_page_id(url)
     text = employee.text
-    collection = "list_of_numbers"
+    collection = "employees_info"
 
     # ---------- SQL (page-level, cached internally) ----------
     page_updated = sql.upsert_page(
@@ -98,7 +98,9 @@ def ingest_site(enabled: bool = True):
     vdb = VectorDB(path=VDB_PATH)
 
     for url, html in manual_crawl():
-        text = html_to_text(html)
+        # extract text from html
+        extractor = extract_structured_text(html)
+        text = extractor["full_text"]
         if not text:
             continue
 
@@ -124,8 +126,9 @@ def ingest_site(enabled: bool = True):
 
         # ---------- Chunk-level ----------
         docs, metas, ids = [], [], []
+        chunks = create_chunks(extractor["chunks"])
 
-        for idx, ch in enumerate(chunk(text)):
+        for idx, ch in enumerate(chunks):
             cid = make_chunk_id(url, ch)
 
             changed = sql.chunk_changed(

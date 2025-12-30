@@ -31,9 +31,14 @@ def extract_structured_text(html: str) -> dict:
     sections = []
     current_section = {"type": "title", "text": page_title, "content": []}  # Start with title section using page title
     seen_texts = set()
+    processed_tables = set()  # to track processed tables and skip their inner elements
 
     # Loop over elements in document order (recursive to traverse tree)
     for element in main_content.find_all(True, recursive=True):
+        # New: Skip if element is inside a processed table
+        if any(parent in processed_tables for parent in element.find_parents("table")):
+            continue
+
         text = element.get_text(strip=True)
         if not text or len(text) < 10:
             continue
@@ -50,6 +55,7 @@ def extract_structured_text(html: str) -> dict:
             current_section = {"type": "header", "text": text, "content": []}
         else:
             if element.name == "table":
+                processed_tables.add(element)  # Mark table as processed
                 rows = element.find_all("tr")
                 if rows:
                     header_row = " | ".join([cell.get_text(strip=True) for cell in rows[0].find_all(["td", "th"])])

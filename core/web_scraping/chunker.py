@@ -10,15 +10,18 @@ def create_chunks(sections: list, chunk_size=800, chunk_overlap=150) -> list:
 
     chunks = []
     for sec in sections:
+        # Add extra newline separation for headers to make them stand out
+        text_with_shift = "\n" + sec["text"] if sec["type"] == "header" else sec["text"]
+
         # if small -> direct chunking
-        if len(sec["text"]) <= chunk_size:
+        if len(text_with_shift) <= chunk_size:
             chunks.append({
-                "text": sec["text"],
+                "text": text_with_shift,
                 "metadata": {"type": sec["type"], "original_length": len(sec["text"])}
             })
         else:
             # meaningful split
-            sub_chunks = text_splitter.split_text(sec["text"])
+            sub_chunks = text_splitter.split_text(text_with_shift)
             for sub in sub_chunks:
                 chunks.append({
                     "text": sub,

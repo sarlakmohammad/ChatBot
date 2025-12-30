@@ -39,4 +39,4 @@ def detect_intent(question: str) -> str:
         return "semantic"  # fallback safe
     return intent
 
-print(detect_intent("ایمیل تمام کارکنان کشور ایران رو بده"))
+# print(detect_intent("زمانبندی خدمات IT به چه صورته؟"))

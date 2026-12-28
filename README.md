@@ -120,6 +120,7 @@ Bot: Hi there! How can I help you today?
 ## 🛠️ Technologies Used
 
 * Python 3.9+
+* SQL
 * Large Language Model (LLM)
 * dotenv (environment management)
 * Requests / SDK (depending on LLM provider)
